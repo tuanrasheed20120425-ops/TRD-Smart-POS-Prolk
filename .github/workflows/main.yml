@@ -1,0 +1,41 @@
+name: Build APK and EXE
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build debug APK
+        working-directory: android_scanner
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TRD-Scanner-APK
+          path: android_scanner/app/build/outputs/apk/debug/app-debug.apk
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: >
+          pyinstaller --noconfirm --clean --onefile --windowed --name TRD-Smart-POS
+          --icon windows_pos/assets/icon.ico --paths windows_pos
+          --add-data "windows_pos/assets;assets" --collect-submodules websockets
+          windows_pos/main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TRD-Smart-POS-EXE
+          path: dist/TRD-Smart-POS.exe
